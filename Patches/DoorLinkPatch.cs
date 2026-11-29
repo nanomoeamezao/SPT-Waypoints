@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using EFT;
 using EFT.Interactive;
 using HarmonyLib;
@@ -21,11 +25,13 @@ namespace DrakiaXYZ.Waypoints.Patches
         {
             var aiDoorsHolder = Object.FindObjectOfType<AIDoorsHolder>();
             var doorsController = BotDoorsController.CreateOrFind(false);
+            if (aiDoorsHolder == null || doorsController == null || __instance.CoversData == null)
+                return;
 
             int i = 0;
 
             // Prior to finding door links, add our own doorlinks for locked/breachable doors
-            Door[] doors = Object.FindObjectsOfType<Door>();
+            var doors = Object.FindObjectsOfType<Door>();
             foreach (Door door in doors)
             {
                 // We only want locked or breachable doors, or those outside the usual AiCells for the map
@@ -83,6 +89,8 @@ namespace DrakiaXYZ.Waypoints.Patches
                 }
 
                 // Setup the closed carver so we can use it later, enable if the door is locked
+                if (doorLink.Carver_Closed == null || doorLink.Door == null)
+                    continue;
                 doorLink.Carver_Closed.enabled = true;
                 doorLink.Carver_Closed.carving = (doorLink.Door.DoorState == EDoorState.Locked);
 
@@ -113,7 +121,12 @@ namespace DrakiaXYZ.Waypoints.Patches
 
                         // Get the cell and validate it has a links list
                         NavGraphVoxelSimple voxel = coversData.GetVoxelSafeByIndexes(x, y, z);
+#if SPT5_IL2CPP
+                        if (voxel.DoorLinks == null)
+                            voxel.DoorLinks = new Il2CppSystem.Collections.Generic.List<NavMeshDoorLink>();
+#else
                         if (voxel.DoorLinks == null) voxel.DoorLinks = new List<NavMeshDoorLink>();
+#endif
 
                         // Add the doorlink if it doesn't exist
                         if (!voxel.DoorLinks.Contains(navMeshDoorLink))

@@ -9,15 +9,19 @@ namespace DrakiaXYZ.Waypoints.Helpers
     {
         private const string GeneralSectionTitle = "General";
         private const string DebugSectionTitle = "Debug";
+#if !SPT5_IL2CPP
         private const string ExportSectionTitle = "Export (Requires Debug)";
+#endif
 
         public static ConfigEntry<bool> EnableCustomNavmesh;
 
         public static ConfigEntry<bool> DebugEnabled;
+#if !SPT5_IL2CPP
         public static ConfigEntry<bool> ShowNavMesh;
         public static ConfigEntry<float> NavMeshOffset;
 
         public static ConfigEntry<bool> ExportNavMesh;
+#endif
 
         public static void Init(ConfigFile Config)
         {
@@ -35,6 +39,7 @@ namespace DrakiaXYZ.Waypoints.Helpers
                 "Whether to draw debug objects in-world");
             DebugEnabled.SettingChanged += DebugEnabled_SettingChanged;
 
+#if !SPT5_IL2CPP
             ShowNavMesh = Config.Bind(
                 DebugSectionTitle,
                 "ShowNavMesh",
@@ -57,6 +62,7 @@ namespace DrakiaXYZ.Waypoints.Helpers
                 "ExportNavMesh",
                 false,
                 "Whether to export the nav mesh on map load");
+#endif
         }
 
         private static void DebugEnabled_SettingChanged(object sender, EventArgs e)
@@ -77,6 +83,7 @@ namespace DrakiaXYZ.Waypoints.Helpers
             }
         }
 
+#if !SPT5_IL2CPP
         private static void ShowNavMesh_SettingChanged(object sender, EventArgs e)
         {
             // If no game, do nothing
@@ -103,5 +110,6 @@ namespace DrakiaXYZ.Waypoints.Helpers
                 NavMeshDebugComponent.Enable();
             }
         }
+#endif
     }
 }

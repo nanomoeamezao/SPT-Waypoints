@@ -11,6 +11,9 @@ namespace DrakiaXYZ.Waypoints.Components
 {
     internal class BotZoneDebugComponent : MonoBehaviour, IDisposable
     {
+#if SPT5_IL2CPP
+        public BotZoneDebugComponent(IntPtr pointer) : base(pointer) { }
+#endif
         private static List<UnityEngine.Object> gameObjects = new List<UnityEngine.Object>();
 
         private List<SpawnPointMarker> spawnPoints = new List<SpawnPointMarker>();

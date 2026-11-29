@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using EFT;
 using EFT.Interactive;
 using System.Linq;
@@ -21,15 +25,14 @@ namespace DrakiaXYZ.Waypoints.Patches
             // Look for any switch, and then find any collider on the LowPolyCollider layer
             // If found, add a navmesh obstacle that gets disable on state change
             var lowPolyColliderLayer = LayersMaskController.LowPolyColliderLayer;
-            Object.FindObjectsOfType<Switch>().ExecuteForEach(switchComponent =>
+            foreach (var switchComponent in Object.FindObjectsOfType<Switch>())
             {
                 // Only run over active, and shut "switch" doors
-                if (!switchComponent.enabled || switchComponent.DoorState != EDoorState.Shut) return;
+                if (!switchComponent.enabled || switchComponent.DoorState != EDoorState.Shut) continue;
 
                 // Try to find the low poly collider, return if we can't find one
-                var colliders = switchComponent.GetComponentsInChildren<Collider>().Where(x => x.gameObject.layer == lowPolyColliderLayer);
-                if (colliders == null || colliders.Count() == 0) return;
-                var collider = colliders.ElementAt(0); // Just use the first collider we find
+                var collider = switchComponent.GetComponentsInChildren<Collider>().FirstOrDefault(x => x.gameObject.layer == lowPolyColliderLayer);
+                if (collider == null) continue;
 
                 // Add a NavMeshObstacle to the door
                 NavMeshObstacle navMeshObstacle = collider.gameObject.AddComponent<NavMeshObstacle>();
@@ -49,7 +52,7 @@ namespace DrakiaXYZ.Waypoints.Patches
                         navMeshObstacle.carving = true;
                     }
                 };
-            });
+            }
         }
     }
 }

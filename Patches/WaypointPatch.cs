@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using Comfort.Common;
 using DrakiaXYZ.Waypoints.Helpers;
 using EFT;
@@ -7,6 +11,9 @@ using System.IO;
 using System.Reflection;
 using UnityEngine;
 using UnityEngine.AI;
+#if SPT5_IL2CPP
+using DrakiaXYZ.Waypoints.Components;
+#endif
 
 namespace DrakiaXYZ.Waypoints.Patches
 {
@@ -21,7 +28,7 @@ namespace DrakiaXYZ.Waypoints.Patches
         /// 
         /// </summary>
         [PatchPrefix]
-        private static void PatchPrefix(BotsController __instance, BotZone[] botZones)
+        private static void PatchPrefix()
         {
             var gameWorld = Singleton<GameWorld>.Instance;
             if (gameWorld == null)
@@ -59,35 +66,59 @@ namespace DrakiaXYZ.Waypoints.Patches
                 return;
             }
 
+#if SPT5_IL2CPP
+            // LoadFromFile is stripped. The retained getter calls Unity's
+            // GetAssetBundleBlocking, so bots still see the navmesh before Init.
+            var request = AssetBundle.LoadFromFileAsync(navMeshPath);
+            var bundle = request?.assetBundle;
+#else
             var bundle = AssetBundle.LoadFromFile(navMeshPath);
+#endif
             if (bundle == null)
             {
                 Logger.LogError($"Error loading navMeshBundle: {navMeshPath}");
                 return;
             }
 
-            var assets = bundle.LoadAllAssets(typeof(NavMeshData));
-            if (assets == null || assets.Length == 0)
+            try
             {
-                Logger.LogError($"Bundle did not contain a NavMeshData asset: {navMeshPath}");
-                return;
-            }
+                var assets = bundle.LoadAllAssets(typeof(NavMeshData));
+                if (assets == null || assets.Length == 0)
+                {
+                    Logger.LogError($"Bundle did not contain a NavMeshData asset: {navMeshPath}");
+                    return;
+                }
 
-            // Then inject the new navMeshData, while blowing away the old data
-            var navMeshData = assets[0] as NavMeshData;
-            if (navMeshData == null)
+#if SPT5_IL2CPP
+                var navMeshData = assets[0]?.TryCast<NavMeshData>();
+#else
+                var navMeshData = assets[0] as NavMeshData;
+#endif
+                if (navMeshData == null)
+                {
+                    Logger.LogError($"Bundle did not contain a NavMeshData asset as first export: {navMeshPath}");
+                    return;
+                }
+
+#if SPT5_IL2CPP
+                var replacement = gameWorld.GetComponent<RuntimeNavMeshReplacement>();
+                if (replacement != null) return;
+                replacement = gameWorld.gameObject.AddComponent<RuntimeNavMeshReplacement>();
+                if (!replacement.Apply(navMeshData))
+                {
+                    Logger.LogWarning($"No replaceable default-agent NavMeshSurface found for {mapName}; keeping the game's navigation data.");
+                    return;
+                }
+#else
+                NavMesh.RemoveAllNavMeshData();
+                NavMesh.AddNavMeshData(navMeshData);
+#endif
+                Logger.LogDebug($"Injected custom navmesh: {navMeshPath}");
+            }
+            finally
             {
-                Logger.LogError($"Bundle did not contain a NavMeshData asset as first export: {navMeshPath}");
-                return;
+                bundle.Unload(false);
             }
-
-            NavMesh.RemoveAllNavMeshData();
-            NavMesh.AddNavMeshData(navMeshData);
-
-            // Unload the bundle, leaving behind currently in use assets, so we can reload it next map
-            bundle.Unload(false);
-
-            Logger.LogDebug($"Injected custom navmesh: {navMeshPath}");
         }
     }
 }

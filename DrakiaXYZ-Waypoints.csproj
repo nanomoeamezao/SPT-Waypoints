@@ -18,6 +18,7 @@
 
   <ItemGroup>
     <Compile Remove="Package\**" />
+    <Compile Remove="SPT5\**" />
     <EmbeddedResource Remove="Package\**" />
     <None Remove="Package\**" />
   </ItemGroup>

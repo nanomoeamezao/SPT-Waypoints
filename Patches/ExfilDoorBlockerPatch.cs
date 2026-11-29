@@ -1,4 +1,8 @@
-﻿using SPT.Reflection.Patching;
+﻿#if SPT5_IL2CPP
+using SPTushonka.Reflection.Patching;
+#else
+using SPT.Reflection.Patching;
+#endif
 using EFT;
 using EFT.Interactive;
 using System.Collections.Generic;
@@ -21,13 +25,13 @@ namespace DrakiaXYZ.Waypoints.Patches
         {
             // Look for any switch, and then find any collider on the LowPolyCollider layer
             // If found, add a navmesh obstacle that gets disable on state change
-            Object.FindObjectsOfType<ExfiltrationDoor>().ExecuteForEach(door =>
+            foreach (var door in Object.FindObjectsOfType<ExfiltrationDoor>())
             {
                 // Skip disabled items, those without subscribees, and ones that are already flagged as open
-                if (!door.enabled || door.Subscribee == null || door.OpenStatus.Contains(door.Subscribee.Status)) return;
+                if (!door.enabled || door.Subscribee == null || door.OpenStatus.Contains(door.Subscribee.Status)) continue;
 
                 // Skip if the game object has a parent ExfiltrationDoor
-                if (door.transform.parent != null && door.transform.parent.GetComponentInParent<ExfiltrationDoor>() != null) return;
+                if (door.transform.parent != null && door.transform.parent.GetComponentInParent<ExfiltrationDoor>() != null) continue;
 
                 // Add navmesh blockers to all the child colliders, and store them so we can disable them later
                 List<NavMeshObstacle> navMeshObstacles = new List<NavMeshObstacle>();
@@ -44,14 +48,14 @@ namespace DrakiaXYZ.Waypoints.Patches
                 {
                     if (door.OpenStatus.Contains(point.Status))
                     {
-                        navMeshObstacles.ExecuteForEach(obstacle => obstacle.carving = false);
+                        navMeshObstacles.ForEach(obstacle => obstacle.carving = false);
                     }
                     else
                     {
-                        navMeshObstacles.ExecuteForEach(obstacle => obstacle.carving = true);
+                        navMeshObstacles.ForEach(obstacle => obstacle.carving = true);
                     }
                 };
-            });
+            }
         }
     }
 }
