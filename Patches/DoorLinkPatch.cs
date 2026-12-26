@@ -29,11 +29,22 @@ namespace DrakiaXYZ.Waypoints.Patches
                 return;
 
             int i = 0;
+#if SPT5_IL2CPP
+            var linkedDoors = new HashSet<int>();
+            foreach (var link in doorsController._navMeshDoorLinks)
+            {
+                if (link != null && link.Door != null && link.gameObject.activeInHierarchy)
+                    linkedDoors.Add(link.Door.GetInstanceID());
+            }
+#endif
 
             // Prior to finding door links, add our own doorlinks for locked/breachable doors
             var doors = Object.FindObjectsOfType<Door>();
             foreach (Door door in doors)
             {
+#if SPT5_IL2CPP
+                if (linkedDoors.Contains(door.GetInstanceID())) continue;
+#endif
                 // We only want locked or breachable doors, or those outside the usual AiCells for the map
                 if (!IsValidDoor(door, __instance.CoversData))
                 {

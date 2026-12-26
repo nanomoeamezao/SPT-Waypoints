@@ -80,6 +80,7 @@ namespace DrakiaXYZ.Waypoints.Patches
                 return;
             }
 
+            bool discardAssets = false;
             try
             {
                 var assets = bundle.LoadAllAssets(typeof(NavMeshData));
@@ -106,6 +107,7 @@ namespace DrakiaXYZ.Waypoints.Patches
                 replacement = gameWorld.gameObject.AddComponent<RuntimeNavMeshReplacement>();
                 if (!replacement.Apply(navMeshData))
                 {
+                    discardAssets = true;
                     Logger.LogWarning($"No replaceable default-agent NavMeshSurface found for {mapName}; keeping the game's navigation data.");
                     return;
                 }
@@ -117,7 +119,7 @@ namespace DrakiaXYZ.Waypoints.Patches
             }
             finally
             {
-                bundle.Unload(false);
+                bundle.Unload(discardAssets);
             }
         }
     }
