@@ -13,6 +13,7 @@ using UnityEngine;
 using UnityEngine.AI;
 #if SPT5_IL2CPP
 using DrakiaXYZ.Waypoints.Components;
+using System.Security.Cryptography;
 #endif
 
 namespace DrakiaXYZ.Waypoints.Patches
@@ -67,6 +68,15 @@ namespace DrakiaXYZ.Waypoints.Patches
             }
 
 #if SPT5_IL2CPP
+            if (mapName == "bigmap")
+            {
+                using var input = File.OpenRead(navMeshPath);
+                if (System.Convert.ToHexString(SHA256.HashData(input)) != "BF1F07535573F558043B0219D6114EE3E631192338AEC763E672E01041A74968")
+                {
+                    Logger.LogWarning($"Rejected Customs bundle {navMeshFilename} for EFT 48982. Keeping stock navigation.");
+                    return;
+                }
+            }
             // LoadFromFile is stripped. The retained getter calls Unity's
             // GetAssetBundleBlocking, so bots still see the navmesh before Init.
             var request = AssetBundle.LoadFromFileAsync(navMeshPath);
@@ -80,7 +90,7 @@ namespace DrakiaXYZ.Waypoints.Patches
                 return;
             }
 
-            bool discardAssets = false;
+            bool discardAssets = true;
             try
             {
                 var assets = bundle.LoadAllAssets(typeof(NavMeshData));
@@ -107,14 +117,14 @@ namespace DrakiaXYZ.Waypoints.Patches
                 replacement = gameWorld.gameObject.AddComponent<RuntimeNavMeshReplacement>();
                 if (!replacement.Apply(navMeshData))
                 {
-                    discardAssets = true;
-                    Logger.LogWarning($"No replaceable default-agent NavMeshSurface found for {mapName}; keeping the game's navigation data.");
+                    Logger.LogWarning($"No compatible replacement for {mapName}. Keeping stock navigation.");
                     return;
                 }
 #else
                 NavMesh.RemoveAllNavMeshData();
                 NavMesh.AddNavMeshData(navMeshData);
 #endif
+                discardAssets = false;
                 Logger.LogDebug($"Injected custom navmesh: {navMeshPath}");
             }
             finally

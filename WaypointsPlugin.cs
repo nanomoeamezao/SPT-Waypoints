@@ -72,6 +72,11 @@ namespace DrakiaXYZ.Waypoints
                 new SwitchDoorBlockerPatch().Enable();
                 new ExfilDoorBlockerPatch().Enable();
                 new FindPathPatch().Enable();
+#if SPT5_IL2CPP
+                new DoorLinkCarvePatch().Enable();
+                new DoorLinkCarveOffPatch().Enable();
+                new EventPropCarvePatch().Enable();
+#endif
 
                 // Debug perf timing output
                 //new PerfTimingPatch().Enable();

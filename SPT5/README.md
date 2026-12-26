@@ -8,7 +8,33 @@ dotnet build SPT5/DrakiaXYZ-Waypoints.SPT5.csproj -c Release "-p:Spt5GameDir=$en
 
 The build writes `SPT5/bin/Release/net10.0/DrakiaXYZ-Waypoints.dll`. Install that DLL under `BepInEx/plugins/DrakiaXYZ-Waypoints/`. Copy the `navmesh` folder from [DrakiaXYZ's 1.9.0 release](https://github.com/DrakiaXYZ/SPT-Waypoints/releases/tag/1.9.0) beside it. Keep the SPT 5 DLL when extracting the bundles. Leave `EnableCustomNavmesh` enabled.
 
-The plugin registers a replacement mesh only when it can remove a matching, active default-agent navigation surface. The original port reported fallback on Ground Zero. Mesh display and export require a Unity triangulation method that this client build omits.
+The plugin requires a matching, active default-agent surface except on Customs. The original port reported fallback on Ground Zero. Mesh display and export require a Unity triangulation method that this client build omits.
+
+## Customs on EFT 48982
+
+The original `bigmap-navmesh.bundle` targets agent 0. EFT 48982 uses agent 1479372276 on `NavMesh-Main_Customs`. For this map, build a local replacement with `tools/navmesh/customs.py` from the companion Pathing Fixes project. It keeps stock navigation around spawn points, protected rooms and Mazuto. Bots dropped through the Mazuto stairs during movement tests even when Unity returned complete paths. The upper landing remains inaccessible.
+
+Keep the original DLL and bundle outside the plugin directory for rollback. Replace only `navmesh/bigmap-navmesh.bundle` alongside this DLL. Leave the Pathing Fixes room package intact.
+
+The [loader](../Patches/WaypointPatch.cs) checks the bundle hash before loading. The [replacement](../Components/RuntimeNavMeshReplacement.cs) requires a single matching stock surface in the expected position. After the swap, it checks three spawn points missing from the original Waypoints mesh and both directions between two eastern spawns. A failed check restores stock navigation. Missing or original bundles leave stock navigation active.
+
+## Event scenery and doors
+
+This SPT 5 build adapts the [event scenery](https://github.com/rootdarkarchon/SPT-Waypoints/commit/2b4e43d2f9d5ee88b896516d80b51ad0c3768fa0) and [door changes](https://github.com/rootdarkarchon/SPT-Waypoints/commit/8d93ad1dd85dc23655e3a03b3779f80053d77649) from rootdarkarchon's unofficial 1.10.0 fork. It keeps the 1.9.0 plugin identity.
+
+`General / CarveEventProps` defaults to enabled. At raid start, Waypoints uses the registered mesh's step and head heights to identify solid event props that block a walking bot. It skips triggers, interactive doors, switches and extraction gates. A rejected or missing Waypoints bundle leaves this feature inactive.
+
+Waypoints disables idle obstacles for open and breached door leaves, switch gates and extraction gates. With ORBIT or Pathing Fixes installed, the closed-door obstacle stays enabled so their route and padlock logic can toggle carving independently.
+
+### Pending raid checks
+
+| Scenario | Expected behavior |
+|---|---|
+| Active Waypoints mesh with a solid event prop | A bot routes around the prop. Low decorations and overhead objects leave the path open. |
+| Next raid on stock Customs | No Waypoints event obstacles remain. |
+| Open, breach or shut a door | The active leaf cuts the path. Idle leaf obstacles disable again. |
+| ORBIT opens and restores a route through a locked door | The route closes again while the physical door stays locked. Padlocks still enforce their allowed side. |
+| Switch or extraction gate opens and closes | The obstacle clears the passage on opening and blocks it again on closing. |
 
 ## Navigation compatibility
 

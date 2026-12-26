@@ -14,6 +14,9 @@ namespace DrakiaXYZ.Waypoints.Helpers
 #endif
 
         public static ConfigEntry<bool> EnableCustomNavmesh;
+#if SPT5_IL2CPP
+        public static ConfigEntry<bool> CarveEventProps;
+#endif
 
         public static ConfigEntry<bool> DebugEnabled;
 #if !SPT5_IL2CPP
@@ -31,6 +34,14 @@ namespace DrakiaXYZ.Waypoints.Helpers
                 true,
                 "Whether to use custom nav meshes when available"
                 );
+
+#if SPT5_IL2CPP
+            CarveEventProps = Config.Bind(
+                GeneralSectionTitle,
+                "CarveEventProps",
+                true,
+                "Route bots around solid event props on Waypoints meshes. Takes effect next raid.");
+#endif
 
             DebugEnabled = Config.Bind(
                 DebugSectionTitle,

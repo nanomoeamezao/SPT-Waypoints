@@ -19,18 +19,15 @@ namespace DrakiaXYZ.Waypoints.Patches
         [PatchPrefix]
         public static void PatchPrefix(NavMeshDoorLink __instance, EDoorState prevstate, EDoorState nextstate)
         {
-            if (!__instance.ShallTryInteract) return;
+            if (!__instance.ShallTryInteract || prevstate == nextstate) return;
 
-            // Moving away from locked, disable the closed carver
-            if (prevstate == EDoorState.Locked)
-            {
-                __instance.Carver_Closed.carving = false;
-            }
-            // Moving to locked, enable the closed carver
-            else if (nextstate == EDoorState.Locked)
-            {
-                __instance.Carver_Closed.carving = true;
-            }
+            if (prevstate == EDoorState.Locked || nextstate == EDoorState.Locked)
+                DoorCarvers.SetClosed(__instance, nextstate == EDoorState.Locked);
         }
+
+#if SPT5_IL2CPP
+        [PatchPostfix]
+        public static void PatchPostfix(NavMeshDoorLink __instance) => DoorCarvers.Sync(__instance);
+#endif
     }
 }

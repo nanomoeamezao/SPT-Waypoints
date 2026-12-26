@@ -30,6 +30,7 @@ namespace DrakiaXYZ.Waypoints.Patches
 
             int i = 0;
 #if SPT5_IL2CPP
+            DoorCarvers.Begin(doorsController);
             var linkedDoors = new HashSet<int>();
             foreach (var link in doorsController._navMeshDoorLinks)
             {
@@ -92,6 +93,7 @@ namespace DrakiaXYZ.Waypoints.Patches
             int lockedDoors = 0;
             foreach (var doorLink in doorsController._navMeshDoorLinks)
             {
+                if (doorLink == null) continue;
                 if (!doorLink.ShallTryInteract)
                 {
                     doorLink.ShallTryInteract = true;
@@ -99,11 +101,13 @@ namespace DrakiaXYZ.Waypoints.Patches
                     doorLink.CheckAfterCreatedCarver();
                 }
 
+#if SPT5_IL2CPP
+                DoorCarvers.Track(doorLink);
+#endif
                 // Setup the closed carver so we can use it later, enable if the door is locked
                 if (doorLink.Carver_Closed == null || doorLink.Door == null)
                     continue;
-                doorLink.Carver_Closed.enabled = true;
-                doorLink.Carver_Closed.carving = (doorLink.Door.DoorState == EDoorState.Locked);
+                DoorCarvers.SetClosed(doorLink, doorLink.Door.DoorState == EDoorState.Locked);
 
                 if (doorLink.Door.DoorState == EDoorState.Open) openDoors++;
                 if (doorLink.Door.DoorState == EDoorState.Shut) shutDoors++;

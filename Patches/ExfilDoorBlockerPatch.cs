@@ -39,21 +39,16 @@ namespace DrakiaXYZ.Waypoints.Patches
                 {
                     NavMeshObstacle navMeshObstacle = collider.gameObject.AddComponent<NavMeshObstacle>();
                     navMeshObstacle.size = collider.bounds.size;
-                    navMeshObstacle.carving = true;
+                    DoorCarvers.SetBlocker(navMeshObstacle, true);
                     navMeshObstacles.Add(navMeshObstacle);
                 }
 
                 // Subscribe to the state change, and toggle the navmesh based on whether the door is "open"
                 door.Subscribee.OnStatusChanged += (point, prevStatus) =>
                 {
-                    if (door.OpenStatus.Contains(point.Status))
-                    {
-                        navMeshObstacles.ForEach(obstacle => obstacle.carving = false);
-                    }
-                    else
-                    {
-                        navMeshObstacles.ForEach(obstacle => obstacle.carving = true);
-                    }
+                    bool blocked = !door.OpenStatus.Contains(point.Status);
+                    foreach (var obstacle in navMeshObstacles)
+                        DoorCarvers.SetBlocker(obstacle, blocked);
                 };
             }
         }
