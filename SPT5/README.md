@@ -8,7 +8,7 @@ dotnet build SPT5/DrakiaXYZ-Waypoints.SPT5.csproj -c Release "-p:Spt5GameDir=$en
 
 The build writes `SPT5/bin/Release/net10.0/DrakiaXYZ-Waypoints.dll`. Install that DLL under `BepInEx/plugins/DrakiaXYZ-Waypoints/`. Copy the `navmesh` folder from [DrakiaXYZ's 1.9.0 release](https://github.com/DrakiaXYZ/SPT-Waypoints/releases/tag/1.9.0) beside it. Keep the SPT 5 DLL when extracting the bundles. Leave `EnableCustomNavmesh` enabled.
 
-The plugin requires a matching, active default-agent surface except on Customs. The original port reported fallback on Ground Zero. Mesh display and export require a Unity triangulation method that this client build omits.
+The plugin requires a matching, active default-agent surface except on Customs and the two Ground Zero variants. Those maps need a local conversion for EFT 48982. Mesh display and export require a Unity triangulation method that this client build omits.
 
 ## Customs on EFT 48982
 
@@ -17,6 +17,19 @@ The original `bigmap-navmesh.bundle` targets agent 0. EFT 48982 uses agent 14793
 Keep the original DLL and bundle outside the plugin directory for rollback. Replace only `navmesh/bigmap-navmesh.bundle` alongside this DLL. Leave the Pathing Fixes room package intact.
 
 The [loader](../Patches/WaypointPatch.cs) checks the bundle hash before loading. The [replacement](../Components/RuntimeNavMeshReplacement.cs) requires a single matching stock surface in the expected position. After the swap, it checks three spawn points missing from the original Waypoints mesh and both directions between two eastern spawns. A failed check restores stock navigation. Missing or original bundles leave stock navigation active.
+
+## Ground Zero on EFT 48982
+
+The two Ground Zero scenes have separate navigation data. The shared Waypoints 1.9.0 file uses agent 0 and a different tile grid. It leaves the original game navigation active. The [local converter](https://github.com/nanomoeamezao/PathingFixes-SPT5/blob/main/tools/navmesh/README.md#ground-zero-on-eft-48982) adds the Kord stairs and upper floor to each scene's own mesh. Check the [raid results and limitations](https://github.com/nanomoeamezao/PathingFixes-SPT5/blob/main/GROUND-ZERO-48982.md) before use.
+
+| Location | Local output under the plugin folder |
+| --- | --- |
+| Sandbox | `navmesh/sandbox-navmesh.bundle` |
+| Sandbox_high | `navmesh/sandbox_high-navmesh.bundle` |
+
+Keep the original shared bundle and DLL outside the plugin directory for rollback. The loader checks each file's hash, asset name, native grid, single active surface and transform. Before accepting the replacement it samples three spawn positions and checks the stair route both ways. A failed route check restores the game's navigation. The high-level map ignores the low-level file even when the high-level file is missing.
+
+To revert, close the game, restore the original shared bundle and DLL, and remove the high-level conversion. Keep the Pathing Fixes room package unchanged.
 
 ## Event scenery and doors
 

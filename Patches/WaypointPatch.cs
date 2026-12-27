@@ -47,33 +47,47 @@ namespace DrakiaXYZ.Waypoints.Patches
         private static void InjectNavmesh(GameWorld gameWorld)
         {
             // First we load the asset from the bundle
-            string mapName = gameWorld.LocationId.ToLower();
+            string mapName = gameWorld.LocationId.ToLowerInvariant();
 
             // Standardize Factory
             if (mapName.StartsWith("factory4"))
             {
                 mapName = "factory4";
             }
+#if !SPT5_IL2CPP
             // Standardize Ground Zero
             if (mapName.StartsWith("sandbox"))
             {
                 mapName = "sandbox";
             }
+#endif
 
             string navMeshFilename = mapName + "-navmesh.bundle";
             string navMeshPath = Path.Combine(new string[] { WaypointsPlugin.NavMeshFolder, navMeshFilename });
             if (!File.Exists(navMeshPath))
             {
+#if SPT5_IL2CPP
+                if (mapName == "sandbox_high" && File.Exists(Path.Combine(WaypointsPlugin.NavMeshFolder, "sandbox-navmesh.bundle")))
+                    Logger.LogWarning("Rejected Ground Zero bundle sandbox-navmesh.bundle for Sandbox_high. Keeping stock navigation.");
+#endif
                 return;
             }
 
 #if SPT5_IL2CPP
-            if (mapName == "bigmap")
+            string expected = mapName switch
+            {
+                "bigmap" => "BF1F07535573F558043B0219D6114EE3E631192338AEC763E672E01041A74968",
+                "sandbox" => "4475D8B9D1033799B17E8109FCADAC9E529CB2A5623D2C891D5E5C3E81CB2FDD",
+                "sandbox_high" => "F1FD6A1FFE9D59C91EA616BFB924E65F7681D8F88AC62D54907716FF3D619F85",
+                _ => null
+            };
+            if (expected != null)
             {
                 using var input = File.OpenRead(navMeshPath);
-                if (System.Convert.ToHexString(SHA256.HashData(input)) != "BF1F07535573F558043B0219D6114EE3E631192338AEC763E672E01041A74968")
+                if (VersionChecker.TarkovVersion.BuildVersion != 48982 || System.Convert.ToHexString(SHA256.HashData(input)) != expected)
                 {
-                    Logger.LogWarning($"Rejected Customs bundle {navMeshFilename} for EFT 48982. Keeping stock navigation.");
+                    string location = mapName == "bigmap" ? "Customs" : "Ground Zero";
+                    Logger.LogWarning($"Rejected {location} bundle {navMeshFilename} for EFT 48982. Keeping stock navigation.");
                     return;
                 }
             }
