@@ -24,7 +24,7 @@ namespace DrakiaXYZ.Waypoints
 {
     [BepInPlugin("xyz.drakia.waypoints", "DrakiaXYZ-Waypoints", "1.9.0")]
 #if SPT5_IL2CPP
-    [BepInDependency("com.sptushonka.core", "5.0.0")]
+    [BepInDependency("com.sptushonka.core", "5.0.1")]
     public class WaypointsPlugin : BasePlugin
 #else
     [BepInDependency("com.SPT.core", "4.1.0")]

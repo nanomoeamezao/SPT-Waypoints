@@ -1,6 +1,6 @@
 # Waypoints on SPT 5
 
-This source branch targets SPT 5.0 BE on EFT 1.3.5.1.48982. Install the .NET 10 SDK, then set the PowerShell environment variable `SPT_ROOT` to the absolute path of a matching SPT installation with generated interop assemblies. From the repository root, run:
+This source branch targets SPT 5.0.1 on EFT 1.3.5.1.48982. Install the .NET 10 SDK, then set the PowerShell environment variable `SPT_ROOT` to the absolute path of a matching SPT installation with generated interop assemblies. From the repository root, run:
 
 ```powershell
 dotnet build SPT5/DrakiaXYZ-Waypoints.SPT5.csproj -c Release "-p:Spt5GameDir=$env:SPT_ROOT" -p:Spt5EftBuild=48982
@@ -12,7 +12,7 @@ The plugin requires a matching, active default-agent surface except on Customs a
 
 ## Customs on EFT 48982
 
-The original `bigmap-navmesh.bundle` targets agent 0. EFT 48982 uses agent 1479372276 on `NavMesh-Main_Customs`. For this map, build a local replacement with `tools/navmesh/customs.py` from the companion Pathing Fixes project. It keeps stock navigation around spawn points, protected rooms and Mazuto. Bots dropped through the Mazuto stairs during movement tests even when Unity returned complete paths. The upper landing remains inaccessible.
+The original `bigmap-navmesh.bundle` targets agent 0. EFT 48982 uses agent 1479372276 on `NavMesh-Main_Customs`. Use the replacement in this repository's `navmesh` directory, or build it with `tools/navmesh/customs.py` from the companion Pathing Fixes project. It keeps stock navigation around spawn points, protected rooms and Mazuto. Bots dropped through the Mazuto stairs during movement tests even when Unity returned complete paths. The upper landing remains inaccessible.
 
 Keep the original DLL and bundle outside the plugin directory for rollback. Replace only `navmesh/bigmap-navmesh.bundle` alongside this DLL. Leave the Pathing Fixes room package intact.
 
@@ -20,7 +20,7 @@ The [loader](../Patches/WaypointPatch.cs) checks the bundle hash before loading.
 
 ## Ground Zero on EFT 48982
 
-The two Ground Zero scenes have separate navigation data. The shared Waypoints 1.9.0 file uses agent 0 and a different tile grid. It leaves the original game navigation active. The [local converter](https://github.com/nanomoeamezao/PathingFixes-SPT5/blob/main/tools/navmesh/README.md#ground-zero-on-eft-48982) adds the Kord stairs and upper floor to each scene's own mesh. Check the [raid results and limitations](https://github.com/nanomoeamezao/PathingFixes-SPT5/blob/main/GROUND-ZERO-48982.md) before use.
+The two Ground Zero scenes have separate navigation data. The shared Waypoints 1.9.0 file uses agent 0 and a different tile grid. It leaves the original game navigation active. The replacements in this repository's `navmesh` directory add the Kord stairs and upper floor to each scene's own mesh. They can also be generated with the [converter](https://github.com/nanomoeamezao/PathingFixes-SPT5/blob/main/tools/navmesh/README.md#ground-zero-on-eft-48982). Check the [raid results and limitations](https://github.com/nanomoeamezao/PathingFixes-SPT5/blob/main/GROUND-ZERO-48982.md) before use.
 
 | Location | Local output under the plugin folder |
 | --- | --- |
